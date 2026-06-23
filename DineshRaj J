@@ -1,0 +1,145 @@
+import React, { useState, useEffect } from 'react';
+import './App.css';
+
+function App() {
+  const [assignments, setAssignments] = useState(() => {
+    const saved = localStorage.getItem('assignments');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [form, setForm] = useState({ title: '', subject: '', dueDate: '' });
+
+  useEffect(() => {
+    localStorage.setItem('assignments', JSON.stringify(assignments));
+  }, [assignments]);
+
+  const handleInputChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.title || !form.subject || !form.dueDate) return;
+
+    const newAssignment = {
+      id: Date.now(),
+      title: form.title,
+      subject: form.subject,
+      dueDate: form.dueDate,
+      status: 'Pending'
+    };
+
+    setAssignments([...assignments, newAssignment]);
+    setForm({ title: '', subject: '', dueDate: '' });
+  };
+
+  const toggleStatus = (id) => {
+    setAssignments(assignments.map(item => {
+      if (item.id === id) {
+        const nextStatus = item.status === 'Pending' ? 'Submitted' : 'Pending';
+        return { ...item, status: nextStatus };
+      }
+      return item;
+    }));
+  };
+
+  const deleteAssignment = (id) => {
+    setAssignments(assignments.filter(item => item.id !== id));
+  };
+
+  // Quick stats calculations
+  const total = assignments.length;
+  const submitted = assignments.filter(a => a.status === 'Submitted').length;
+  const pending = total - submitted;
+
+  return (
+    <div className="container">
+      <h1>🎓 College Assignment Tracker</h1>
+
+      {/* Stats Dashboard */}
+      <div className="stats-container">
+        <div className="stat-card"><h3>Total</h3><p>{total}</p></div>
+        <div className="stat-card submitted"><h3>Submitted</h3><p>{submitted}</p></div>
+        <div className="stat-card pending"><h3>Pending</h3><p>{pending}</p></div>
+      </div>
+
+      {/* Form to Add Assignment */}
+      <form onSubmit={handleSubmit} className="assignment-form">
+        <input 
+          type="text" 
+          name="title" 
+          placeholder="Assignment Title (e.g., Lab Report 1)" 
+          value={form.title} 
+          onChange={handleInputChange} 
+          required 
+        />
+        <input 
+          type="text" 
+          name="subject" 
+          placeholder="Subject (e.g., Computer Science)" 
+          value={form.subject} 
+          onChange={handleInputChange} 
+          required 
+        />
+        <input 
+          type="date" 
+          name="dueDate" 
+          value={form.dueDate} 
+          onChange={handleInputChange} 
+          required 
+        />
+        <button type="submit">Add Assignment</button>
+      </form>
+
+      {/* Assignments List */}
+      <div className="list-container">
+        <h2>Your Assignments</h2>
+        {assignments.length === 0 ? (
+          <p className="empty-state">No assignments added yet. Enjoy your free time!</p>
+        ) : (
+          <table className="tracker-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Subject</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assignments.map((assignment) => (
+                <tr key={assignment.id} className={assignment.status.toLowerCase()}>
+                  <td>{assignment.title}</td>
+                  <td>{assignment.subject}</td>
+                  <td>{assignment.dueDate}</td>
+                  <td>
+                    <span className={`status-badge ${assignment.status.toLowerCase()}`}>
+                      {assignment.status}
+                    </span>
+                  </td>
+                  <td>
+                    <button 
+                      onClick={() => toggleStatus(assignment.id)} 
+                      className="btn-status"
+                    >
+                      {assignment.status === 'Pending' ? 'Mark Submitted' : 'Mark Pending'}
+                    </button>
+                    <button 
+                      onClick={() => deleteAssignment(assignment.id)} 
+                      className="btn-delete"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default App;
